@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Franse zinnen oefenen</title>
+  <style>
+    :root {
+      --bg: #eef3f8;
+      --card: #ffffff;
+      --line: #b9c9d8;
+      --text: #1f2a36;
+      --accent: #264653;
+      --accent-light: #dce8ee;
+      --good: #dff3e4;
+      --good-border: #5aa469;
+      --bad: #fde7e9;
+      --bad-border: #d96c75;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      padding: 24px;
+      color: var(--text);
+    }
+
+    .card {
+      max-width: 900px;
+      margin: auto;
+      background: var(--card);
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+      margin-top: 0;
+      color: var(--accent);
+    }
+
+    .translation {
+      background: var(--accent-light);
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+
+    .dropzone,
+    .wordbank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 12px;
+      margin-top: 10px;
+      min-height: 84px;
+      align-items: flex-start;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--line);
+      background: #fbfdff;
+    }
+
+    .wordbank {
+      border: 2px solid var(--line);
+      background: #f7fafc;
+    }
+
+    .slot {
+      min-width: 70px;
+      min-height: 42px;
+      border: 2px dashed var(--line);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      background: #fff;
+    }
+
+    .tile {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 2px solid var(--line);
+      background: white;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .tile.correct {
+      background: var(--good);
+      border-color: var(--good-border);
+      color: #1f5f2d;
+      font-weight: 700;
+    }
+
+    .tile.incorrect {
+      background: var(--bad);
+      border-color: var(--bad-border);
+      color: #9f2230;
+      font-weight: 700;
+    }
+
+    .controls {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    button.secondary {
+      background: #777;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .feedback {
+      margin-top: 15px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .feedback.show {
+      display: block;
+    }
+
+    .feedback.good {
+      background: var(--good);
+    }
+
+    .feedback.bad {
+      background: var(--bad);
+    }
+
+    .menu {
+      margin-top: 20px;
+      padding-top: 8px;
+    }
+
+    .progress {
+      margin-top: 6px;
+      font-size: 14px;
+      color: #41515f;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Franse zinnen op volgorde</h1>
+    <p>Sleep de Franse woorden in de juiste volgorde. Groen = goed, rood = fout.</p>
+
+    <div id="progress" class="progress"></div>
+    <div id="translation" class="translation"></div>
+
+    <div class="dropzone" id="dropzone"></div>
+    <div class="wordbank" id="wordbank"></div>
+
+    <div class="controls">
+      <button id="checkBtn">Nakijken</button>
+      <button id="nextBtn" disabled>Volgende zin</button>
+    </div>
+
+    <div id="feedback" class="feedback"></div>
+    <div id="menu" class="menu"></div>
+  </div>
+
+  <script>
+    const sentencesG = [
+      { nl: "Wat wil je kopen?", fr: ["Qu’est-ce", "que", "tu", "veux", "acheter?"] },
+      { nl: "Ik zoek een cadeau voor Lucas.", fr: ["Je", "cherche", "un", "cadeau", "pour", "Lucas."] },
+      { nl: "Waar houdt hij van?", fr: ["Qu’est-ce", "qu’il", "aime?"] },
+      { nl: "Hij houdt van sport en videogames.", fr: ["Il", "aime", "le", "sport", "et", "les", "jeux", "vidéos."] },
+      { nl: "Wat vindt hij leuk om te dragen?", fr: ["Qu’est-ce", "qu’il", "aime", "porter?"] },
+      { nl: "Hij draagt vaak gympen en een pet.", fr: ["Il", "porte", "souvent", "des", "baskets", "et", "une", "casquette."] },
+      { nl: "Gaan we naar Mode&Co?", fr: ["On", "va", "à", "Mode&Co?"] },
+      { nl: "Oké! Laten we gaan!", fr: ["D’accord!", "On", "y", "va!"] }
+    ];
+
+    const sentencesC = [
+      { nl: "Gaan we dit weekend naar de stad?", fr: ["On", "va", "en", "ville,", "ce", "weekend?"] },
+      { nl: "Ja, ik wil een nieuwe spijkerbroek kopen.", fr: ["Oui,", "je", "voudrais", "acheter", "un", "nouveau", "jean."] },
+      { nl: "Hoe vind je deze blauwe spijkerbroek?", fr: ["Comment", "tu", "trouves", "ce", "jean", "bleu?"] },
+      { nl: "Niet slecht.", fr: ["Pas", "mal."] },
+      { nl: "Hoeveel kost het?", fr: ["Il", "coûte", "combien?"] },
+      { nl: "Slechts 45 euro.", fr: ["45", "euros", "seulement."] },
+      { nl: "Dat is niet duur.", fr: ["Ce", "n’est", "pas", "cher."] },
+      { nl: "Welke maat heb je?", fr: ["Tu", "fais", "quelle", "taille?"] },
+      { nl: "M.", fr: ["Du", "M."] },
+      { nl: "Wil je het kopen?", fr: ["Tu", "veux", "l’acheter?"] },
+      { nl: "Ja, hij is mooi!", fr: ["Oui,", "il", "est", "beau!"] },
+      { nl: "Nee, hij is te klein.", fr: ["Non,", "il", "est", "trop", "petit."] }
+    ];
+
+    let sentences = [...sentencesG];
+    let currentSetName = 'G';
+    let index = 0;
+
+    const dropzone = document.getElementById('dropzone');
+    const wordbank = document.getElementById('wordbank');
+    const translation = document.getElementById('translation');
+    const progress = document.getElementById('progress');
+    const feedback = document.getElementById('feedback');
+    const nextBtn = document.getElementById('nextBtn');
+    const menu = document.getElementById('menu');
+    const checkBtn = document.getElementById('checkBtn');
+
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function clearFeedback() {
+      feedback.className = 'feedback';
+      feedback.textContent = '';
+    }
+
+    function updateProgress() {
+      progress.textContent = `Set ${currentSetName} — zin ${index + 1} van ${sentences.length}`;
+    }
+
+    function createTile(word, tileId) {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.textContent = word;
+      tile.id = tileId;
+      tile.draggable = true;
+      tile.dataset.word = word;
+      tile.dataset.locked = 'false';
+
+      tile.addEventListener('dragstart', (e) => {
+        if (tile.dataset.locked === 'true') {
+          e.preventDefault();
+          return;
+        }
+        e.dataTransfer.setData('text/plain', tile.id);
+      });
+
+      return tile;
+    }
+
+    function createSlot(slotIndex) {
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      slot.dataset.index = String(slotIndex);
+
+      slot.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+
+      slot.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const tileId = e.dataTransfer.getData('text/plain');
+        const draggedTile = document.getElementById(tileId);
+        if (!draggedTile || draggedTile.dataset.locked === 'true') {
+          return;
+        }
+
+        const existingTile = slot.firstElementChild;
+        if (existingTile) {
+          if (existingTile.dataset.locked === 'true') {
+            return;
+          }
+          existingTile.classList.remove('correct', 'incorrect');
+          existingTile.dataset.locked = 'false';
+          wordbank.appendChild(existingTile);
+        }
+
+        draggedTile.classList.remove('incorrect');
+        slot.appendChild(draggedTile);
+      });
+
+      return slot;
+    }
+
+    wordbank.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+
+    wordbank.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const tileId = e.dataTransfer.getData('text/plain');
+      const tile = document.getElementById(tileId);
+      if (!tile || tile.dataset.locked === 'true') {
+        return;
+      }
+      tile.classList.remove('correct');
+      tile.classList.add('incorrect');
+      wordbank.appendChild(tile);
+    });
+
+    function loadSentence() {
+      const sentence = sentences[index];
+      menu.innerHTML = '';
+      nextBtn.disabled = true;
+      clearFeedback();
+      updateProgress();
+
+      translation.innerHTML = `<strong>Vertaling:</strong> ${sentence.nl}`;
+      dropzone.innerHTML = '';
+      wordbank.innerHTML = '';
+
+      sentence.fr.forEach((_, slotIndex) => {
+        dropzone.appendChild(createSlot(slotIndex));
+      });
+
+      shuffle(sentence.fr).forEach((word, wordIndex) => {
+        const tileId = `tile-${currentSetName}-${index}-${wordIndex}-${Math.random().toString(36).slice(2, 8)}`;
+        wordbank.appendChild(createTile(word, tileId));
+      });
+    }
+
+    function getSlots() {
+      return [...dropzone.querySelectorAll('.slot')];
+    }
+
+    function checkAnswer() {
+      const expected = sentences[index].fr;
+      const slots = getSlots();
+      const placedWords = slots.map((slot) => slot.firstElementChild ? slot.firstElementChild.dataset.word : null);
+
+      if (placedWords.includes(null)) {
+        feedback.className = 'feedback show bad';
+        feedback.textContent = 'Vul eerst alle vakjes in voordat je nakijkt.';
+        nextBtn.disabled = true;
+        return;
+      }
+
+      let allCorrect = true;
+      const incorrectTiles = [];
+
+      slots.forEach((slot, slotIndex) => {
+        const tile = slot.firstElementChild;
+        if (!tile) {
+          allCorrect = false;
+          return;
+        }
+
+        tile.classList.remove('correct', 'incorrect');
+        tile.dataset.locked = 'false';
+
+        if (tile.dataset.word === expected[slotIndex]) {
+          tile.classList.add('correct');
+          tile.dataset.locked = 'true';
+        } else {
+          tile.classList.add('incorrect');
+          incorrectTiles.push(tile);
+          allCorrect = false;
+        }
+      });
+
+      if (!allCorrect) {
+        incorrectTiles.forEach((tile) => {
+          const parentSlot = tile.parentElement;
+          if (parentSlot && parentSlot.classList.contains('slot')) {
+            parentSlot.removeChild(tile);
+          }
+          wordbank.appendChild(tile);
+        });
+        feedback.className = 'feedback show bad';
+        feedback.textContent = 'Nog niet goed. Groen = goed, rood = fout. De rode woorden staan weer onderaan en kun je opnieuw slepen.';
+        nextBtn.disabled = true;
+        return;
+      }
+
+      feedback.className = 'feedback show good';
+      feedback.textContent = 'Goed gedaan!';
+      nextBtn.disabled = false;
+    }
+
+    function showMenu() {
+      clearFeedback();
+      dropzone.innerHTML = '';
+      wordbank.innerHTML = '';
+      progress.textContent = `Set ${currentSetName} afgerond`;
+
+      if (currentSetName === 'G') {
+        menu.innerHTML = `
+          <h3>Klaar met source G!</h3>
+          <button id="startCBtn">Oefen source C</button>
+          <button id="startMixedBtn" class="secondary">Oefen C + G door elkaar</button>
+        `;
+
+        document.getElementById('startCBtn').addEventListener('click', startC);
+        document.getElementById('startMixedBtn').addEventListener('click', startMixed);
+        return;
+      }
+
+      menu.innerHTML = `
+        <h3>Klaar!</h3>
+        <button id="restartGBtn">Opnieuw starten met source G</button>
+      `;
+      document.getElementById('restartGBtn').addEventListener('click', startG);
+    }
+
+    function nextSentence() {
+      index += 1;
+      if (index >= sentences.length) {
+        showMenu();
+        return;
+      }
+      loadSentence();
+    }
+
+    function startG() {
+      currentSetName = 'G';
+      sentences = [...sentencesG];
+      index = 0;
+      loadSentence();
+    }
+
+    function startC() {
+      currentSetName = 'C';
+      sentences = [...sentencesC];
+      index = 0;
+      loadSentence();
+    }
+
+    function startMixed() {
+      currentSetName = 'C + G';
+      sentences = shuffle([...sentencesG, ...sentencesC]);
+      index = 0;
+      loadSentence();
+    }
+
+    function runSelfTests() {
+      console.assert(Array.isArray(sentencesG) && sentencesG.length === 8, 'source G should contain 8 sentences');
+      console.assert(Array.isArray(sentencesC) && sentencesC.length === 12, 'source C should contain 12 sentences');
+      console.assert(shuffle([1, 2, 3]).length === 3, 'shuffle should preserve length');
+      console.assert(sentencesG[0].fr.join(' ') === 'Qu’est-ce que tu veux acheter?', 'first G sentence should match expected order');
+      console.assert(sentencesC[0].fr.join(' ') === 'On va en ville, ce weekend?', 'first C sentence should match expected order');
+
+      const testTile = createTile('bonjour', 'test-tile');
+      console.assert(testTile.dataset.word === 'bonjour', 'tile should store word in dataset');
+      console.assert(testTile.dataset.locked === 'false', 'tile should start unlocked');
+
+      const testSlot = createSlot(2);
+      console.assert(testSlot.dataset.index === '2', 'slot should store its index');
+
+      startG();
+      console.assert(currentSetName === 'G', 'startG should set current set name');
+      console.assert(index === 0, 'startG should reset index');
+      console.assert(sentences.length === sentencesG.length, 'startG should load source G');
+
+      startC();
+      console.assert(currentSetName === 'C', 'startC should set current set name');
+      console.assert(sentences.length === sentencesC.length, 'startC should load source C');
+
+      startMixed();
+      console.assert(currentSetName === 'C + G', 'startMixed should set mixed label');
+      console.assert(sentences.length === sentencesG.length + sentencesC.length, 'startMixed should combine both sets');
+
+      startG();
+    }
+
+    checkBtn.addEventListener('click', checkAnswer);
+    nextBtn.addEventListener('click', nextSentence);
+
+    runSelfTests();
+    startG();
+  </script>
+</body>
+</html>
